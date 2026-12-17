@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b7c6c">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Моя музыка</title>
+<meta name="claude:search" content="Простой музыкальный плеер: добавляйте свои аудиофайлы (MP3, M4A, FLAC и другие) с устройства и слушайте их в любое время. Есть список треков, перемотка, кнопки вперёд и назад, вращающаяся виниловая пластинка и тёмная тема. Треки сохраняются в браузере.">
+<style>
+:root{--bg:#e8f0ee;--card:#fbfefd;--tx:#10302b;--mut:#5d7b75;--ac:#0b7c6c;--on:#fff;--ln:rgba(16,48,43,.1);--sh:0 -10px 30px rgba(16,48,43,.12);color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c1a19;--card:#142827;--tx:#e6f3f0;--mut:#89a8a2;--ac:#3fd1b9;--on:#04201b;--ln:rgba(255,255,255,.09);--sh:0 -10px 30px rgba(0,0,0,.45);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0c1a19;--card:#142827;--tx:#e6f3f0;--mut:#89a8a2;--ac:#3fd1b9;--on:#04201b;--ln:rgba(255,255,255,.09);--sh:0 -10px 30px rgba(0,0,0,.45);color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:var(--bg)}
+body{font:15px/1.4 Manrope,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--tx);overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+#app{height:100%;max-width:560px;margin:0 auto;display:flex;flex-direction:column}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px 20px 12px}
+h1{font:500 22px/1.2 Unbounded,Manrope,system-ui,sans-serif;letter-spacing:-.01em}
+#cnt{color:var(--mut);font-size:14px;margin-top:4px}
+.add{display:inline-flex;align-items:center;gap:6px;border:0;background:var(--ac);color:var(--on);font-weight:700;padding:10px 16px;border-radius:999px;cursor:pointer}
+.add svg{width:18px;height:18px}
+.note{margin:0 20px 8px;padding:8px 12px;border-radius:12px;background:var(--ln);font-size:13px;color:var(--mut)}
+main{flex:1;overflow-y:auto;padding:4px 12px 16px;overscroll-behavior:contain}
+ul{list-style:none;padding:0}
+.row{display:flex;align-items:center;gap:12px;padding:10px 8px;border-radius:16px;cursor:pointer}
+.row:hover{background:var(--ln)}
+.row.on{background:var(--card)}
+.meta{flex:1;min-width:0}
+.meta b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta span{color:var(--mut);font-size:13px}
+.row.on .meta b{color:var(--ac)}
+.del{flex:none;border:0;background:none;color:var(--mut);width:36px;height:36px;border-radius:50%;font-size:22px;line-height:1;cursor:pointer}
+.del:hover{background:var(--ln)}
+.disc{--a:170;flex:none;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle,var(--bg) 0 4%,transparent 5%),radial-gradient(circle,hsl(var(--a) 70% 60%) 0 27%,transparent 28%),conic-gradient(rgba(255,255,255,.18),transparent 18%,transparent 50%,rgba(255,255,255,.18) 60%,transparent 78%),repeating-radial-gradient(circle,#1b1d22 0 2px,#272a31 3px 4px)}
+@keyframes spin{to{transform:rotate(360deg)}}
+body.playing .row.on .disc,body.playing #cov{animation:spin 5s linear infinite}
+@media (prefers-reduced-motion:reduce){.disc{animation:none!important}}
+.empty{text-align:center;padding:10vh 24px 0;color:var(--mut)}
+.empty .disc{width:96px;height:96px;margin:0 auto 20px}
+.empty h2{color:var(--tx);font-size:20px;margin-bottom:6px}
+.empty p{max-width:30ch;margin:0 auto 20px}
+footer{flex:none;background:var(--card);border-radius:26px 26px 0 0;box-shadow:var(--sh);padding:18px 20px 14px}
+.np{display:flex;align-items:center;gap:16px}
+#cov{width:64px;height:64px}
+.col{flex:1;min-width:0}
+#ttl{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seek{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums;margin-top:4px}
+#cur,#dur{min-width:32px}
+#dur{text-align:right}
+input[type=range]{flex:1;min-width:0;-webkit-appearance:none;appearance:none;height:20px;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(to right,var(--ac) var(--p,0%),var(--ln) 0)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--ac);margin-top:-5px}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:var(--ln)}
+input[type=range]::-moz-range-progress{height:4px;border-radius:2px;background:var(--ac)}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:var(--ac)}
+.ctl{display:flex;justify-content:center;align-items:center;gap:24px;margin-top:6px}
+.ctl button{border:0;background:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;cursor:pointer}
+.ctl svg{width:26px;height:26px;fill:currentColor}
+.ctl #pp{background:var(--ac);color:var(--on);width:64px;height:64px}
+.ctl #pp svg{width:30px;height:30px}
+footer.off .np,footer.off .ctl{opacity:.45;pointer-events:none}
+#drop{position:fixed;inset:0;display:none;place-items:center;background:var(--bg);opacity:.94;border:3px dashed var(--ac);font-size:20px;font-weight:700;color:var(--ac);z-index:5}
+body.drag #drop{display:grid}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+<div><h1>Моя музыка</h1><div id="cnt">Пока пусто</div></div>
+<button class="add" id="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Добавить</button>
+</header>
+<p class="note" id="note" hidden>Не удалось сохранить треки на устройстве — они будут доступны, пока страница открыта.</p>
+<main id="main"></main>
+<footer id="ft" class="off">
+<div class="np">
+<div class="disc" id="cov"></div>
+<div class="col"><div id="ttl">Выберите трек</div>
+<div class="seek"><span id="cur">0:00</span><input type="range" id="sk" min="0" max="1000" value="0" aria-label="Перемотка"><span id="dur">0:00</span></div></div>
+</div>
+<div class="ctl">
+<button id="pv" aria-label="Предыдущий трек"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6L18 18V6z"/></svg></button>
+<button id="pp" aria-label="Играть"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
+<button id="nx" aria-label="Следующий трек"><svg viewBox="0 0 24 24"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg></button>
+</div>
+</footer>
+</div>
+<div id="drop">Отпустите, чтобы добавить музыку</div>
+<input type="file" id="fi" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.opus,.flac" multiple hidden>
+<script>
+const $=s=>document.querySelector(s),au=new Audio(),P='M8 5v14l11-7z',Z='M6 5h4v14H6zm8 0h4v14h-4z';
+let tracks=[],cur=-1,url=null,db=null;
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=s=>isFinite(s)&&s>0?Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0'):'0:00';
+const hue=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))%360;return h};
+const pl=n=>{const a=n%10,b=n%100;return n+(b>10&&b<15?' треков':a==1?' трек':a>1&&a<5?' трека':' треков')};
+const tx=(m,f)=>new Promise((ok,no)=>{const t=db.transaction('t',m),q=f(t.objectStore('t'));t.oncomplete=()=>ok(q.result);t.onerror=()=>no(t.error)});
+const store=(m,f)=>{if(db)tx(m,f).catch(()=>{$('#note').hidden=false})};
+const getDur=b=>new Promise(ok=>{const a=new Audio(),u=URL.createObjectURL(b),d=v=>{URL.revokeObjectURL(u);ok(isFinite(v)?v:0)};a.preload='metadata';a.onloadedmetadata=()=>d(a.duration);a.onerror=()=>d(0);a.src=u;setTimeout(()=>d(0),5000)});
+
+function render(){
+  $('#cnt').textContent=tracks.length?pl(tracks.length):'Пока пусто';
+  $('#ft').classList.toggle('off',!tracks.length);
+  $('#main').innerHTML=tracks.length?'<ul>'+tracks.map((t,i)=>`<li class="row${i===cur?' on':''}" data-i="${i}" tabindex="0"><div class="disc" style="--a:${hue(t.name)}"></div><div class="meta"><b>${esc(t.name)}</b><span>${fmt(t.dur)}</span></div><button class="del" data-d="${i}" aria-label="Удалить трек">×</button></li>`).join('')+'</ul>':'<div class="empty"><div class="disc"></div><h2>Здесь пока тихо</h2><p>Добавьте аудиофайлы с устройства — они сохранятся в этом браузере, и музыку можно слушать в любое время.</p><button class="add" data-add>Добавить музыку</button></div>';
+}
+const mark=()=>document.querySelectorAll('.row').forEach((r,k)=>{r.classList.toggle('on',k===cur);if(k===cur)r.scrollIntoView({block:'nearest'})});
+function tick(){
+  const d=au.duration,p=isFinite(d)&&d>0?au.currentTime/d*1000:0;
+  $('#sk').value=p;$('#sk').style.setProperty('--p',p/10+'%');
+  $('#cur').textContent=fmt(au.currentTime);$('#dur').textContent=fmt(isFinite(d)?d:(tracks[cur]||{}).dur);
+}
+function ui(){
+  const t=tracks[cur];
+  $('#ttl').textContent=t?t.name:'Выберите трек';
+  $('#cov').style.cssText=t?'--a:'+hue(t.name):'';
+  tick();
+}
+const state=()=>{$('#pp path').setAttribute('d',au.paused?P:Z);$('#pp').setAttribute('aria-label',au.paused?'Играть':'Пауза');document.body.classList.toggle('playing',!au.paused)};
+function media(){try{const t=tracks[cur],m=navigator.mediaSession;if(!t||!m)return;m.metadata=new MediaMetadata({title:t.name});m.setActionHandler('play',()=>au.play());m.setActionHandler('pause',()=>au.pause());m.setActionHandler('previoustrack',prev);m.setActionHandler('nexttrack',()=>step(1))}catch(e){}}
+
+function load(i,go){
+  cur=i;if(url)URL.revokeObjectURL(url);
+  url=URL.createObjectURL(tracks[i].blob);au.src=url;
+  if(go)au.play().catch(()=>{});
+  ui();mark();media();
+}
+const step=d=>tracks.length&&load(cur<0?(d>0?0:tracks.length-1):(cur+d+tracks.length)%tracks.length,true);
+const prev=()=>au.currentTime>3?(au.currentTime=0):step(-1);
+const toggle=()=>cur<0?(tracks.length&&load(0,true)):au.paused?au.play().catch(()=>{}):au.pause();
+function del(i){
+  const t=tracks.splice(i,1)[0];store('readwrite',s=>s.delete(t.id));
+  if(i===cur){au.pause();au.removeAttribute('src');au.load();if(url)URL.revokeObjectURL(url);url=null;cur=-1}else if(i<cur)cur--;
+  render();ui();state();
+}
+async function addFiles(list){
+  const files=[...list].filter(f=>f.type.startsWith('audio/')||/\.(mp3|m4a|aac|wav|ogg|opus|flac|weba)$/i.test(f.name));
+  if(files.length&&!db)$('#note').hidden=false;
+  for(const f of files){
+    const t={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:f.name.replace(/\.[^.]+$/,''),blob:f,dur:await getDur(f),at:Date.now()+tracks.length/1e3};
+    tracks.push(t);store('readwrite',s=>s.put(t));render();
+  }
+}
+
+au.addEventListener('play',state);au.addEventListener('pause',state);au.addEventListener('ended',state);
+au.ontimeupdate=tick;au.onloadedmetadata=tick;
+au.onended=()=>tracks.length>1?step(1):(au.currentTime=0,tick());
+$('#pp').onclick=toggle;$('#nx').onclick=()=>step(1);$('#pv').onclick=prev;
+$('#sk').oninput=e=>{const d=au.duration;if(isFinite(d)){au.currentTime=e.target.value/1000*d;tick()}};
+$('#add').onclick=()=>$('#fi').click();
+$('#fi').onchange=e=>{addFiles(e.target.files);e.target.value=''};
+$('#main').onclick=e=>{
+  if(e.target.closest('[data-add]'))return $('#fi').click();
+  const d=e.target.closest('[data-d]');if(d)return del(+d.dataset.d);
+  const r=e.target.closest('.row');if(r){const i=+r.dataset.i;i===cur?toggle():load(i,true)}
+};
+$('#main').onkeydown=e=>{if(e.key==='Enter'&&e.target.classList.contains('row'))e.target.click()};
+addEventListener('keydown',e=>{if(e.code==='Space'&&e.target===document.body){e.preventDefault();toggle()}});
+addEventListener('dragover',e=>{e.preventDefault();document.body.classList.add('drag')});
+$('#drop').ondragleave=()=>document.body.classList.remove('drag');
+addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('drag');addFiles(e.dataTransfer.files)});
+
+(async()=>{
+  try{
+    db=await new Promise((ok,no)=>{const r=indexedDB.open('music',1);r.onupgradeneeded=()=>r.result.createObjectStore('t',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+    tracks=(await tx('readonly',s=>s.getAll())).sort((a,b)=>a.at-b.at);
+  }catch(e){db=null}
+  render();ui();state();
+})();
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+</script>
+</body>
+</html>
